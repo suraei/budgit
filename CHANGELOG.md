@@ -2,6 +2,12 @@
 
 To update, ask Claude in any chat to update Budgit: it runs `claude plugin marketplace update budgit-hub`, then `claude plugin update budgit@budgit-hub`, and reports the version. Your next chat uses it. In a terminal session, `/reload-plugins` is an optional extra. The Release notes page of the wiki has the same notes.
 
+## 0.13.9.49
+
+### Added
+
+- In December Brote wears a Santa cap (also while asleep), with its sprout showing and the cap's tip swaying when it hops.
+
 ## 0.13.9.48
 
 ### Fixed

@@ -116,7 +116,8 @@ function mix(a,b,k){ const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),c
 /* ======================= special days: the look is a pure function of the local date ======================= */
 /* digits and three free letters, so the new colours never meet a key of the parts above or of personality.js (a test checks it) */
 const COSPAL = {'1':'#3d2a20','2':'#80604b','3':'#484b6d','4':'#7c80a8','5':'#d9534f','6':'#7fcfc0','7':'#f4c430','8':'#3d63b8','9':'#2e2a3a',
-  'O':'#24140c','i':'#3b2416','M':'#6a4529'};
+  'O':'#24140c','i':'#3b2416','M':'#6a4529','0':'#a63a3a',
+  'J':'#ffffff','V':'#b3a5d8','Y':'#2f6b3a'};   // Y: the dark green edge of the sprout where it crosses the cap. J: the cap's white fur, V: its shade (the cream W is the colour of the background, so it would vanish)
 for (const k in PALS) Object.assign(PALS[k], COSPAL);
 const p2 = n => (n < 10 ? '0' : '') + n;
 /* date -> look: 'mens' (19 Nov: moustache and a small hat), 'party' (29 Mar: moustache and a party hat), 'flag' (25 Nov: flag and dark curly hair) or null;
@@ -126,7 +127,7 @@ function costumeFor(y, m, d){
   const t = new Date(Date.UTC(y, m - 1, d));
   if (t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
   const k = p2(m) + '-' + p2(d);
-  return k === '11-19' ? 'mens' : k === '03-29' ? 'party' : k === '11-25' ? 'flag' : null;
+  return k === '11-19' ? 'mens' : k === '03-29' ? 'party' : k === '11-25' ? 'flag' : m === 12 ? 'xmas' : null;   // 'xmas': a Santa cap on every day of December
 }
 /* the settings text "YYYY-MM-DD" (a day to preview) -> a clean list of dates (anything else is dropped) */
 function parseDays(s){ return String(s || '').split(/[\s,;]+/).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(0, 64) }
@@ -180,7 +181,67 @@ const AFRO_FRONT = curls(sym2([[1.4,2.8,2.4],[0.4,5.8,2.4]]).concat([[0.9,8.5,2.
 const FLAG = [[-6,1,'g'],[-5,1,'g'],[-4,1,'g'],[-3,1,'g'],[-2,1,'g'],[-6,0,'8'],[-5,0,'8'],[-4,0,'8'],[-6,-1,'W'],[-5,-1,'W'],[-4,-1,'W'],[-6,-2,'5'],[-5,-2,'5'],[-4,-2,'5']];
 const NO_MOUTH = {none:1};                                                 // under the handlebar the mouth is the small dash in its notch
 MOUTH.low = [[13,8,'m'],[13,9,'m']];            // the notch of the handlebar
-const LOOKS = {mens:{head:1, stache:1}, party:{head:1, stache:1}, flag:{head:1, hair:1}};
+/* a Santa cap pulled over the crown and leaning to the right: the red covers head rows 0..4 (no head colour above the fur), a two-row white fur band on
+   head rows 5-6 (two rows above the eyes; J white, V shade: the cream W is the background), and a cone that rises six rows from the right of the crown,
+   narrows to a tip, bends over and droops down the right side to a solid 5x5 pompom (white, V shade only low down, no outline). The left of the crown
+   stays free: the sprout grows out of the cap there (compose draws it over the cap, with one stem cell on the cap's top edge and a dark green edge on
+   the red beside it). Light falls from the top left: red edges facing right or down are the dark red, the others stay red.
+   Rows -6..6. The drooping end and the pompom are the last cells of the list (index XMAS_N on): they swing 1 px (see tailSwing). */
+/* THREE SHAPES of the cap (one is chosen; XMAS_VARIANT sets it). Each lists its red per row as [from, to, kind] (kind '#' still, 'T' still and also in the
+   swinging end, 't' only in the swinging end: a 'T' row at the join keeps the cap whole when the end swings down), and its pompom. All keep the fur band
+   low on the forehead (head rows 5-6), the sprout free on the left and a solid pompom clear of the band and of the cone. 'sleep' is the [row, col] the end
+   hangs lower while he sleeps (the band is never touched). */
+const XMAS_VARIANT = 'A';
+const XMAS_SHAPES = {
+  A: {   // classic: a rounded crown that tapers evenly (1 px steps) and flops right; the pompom hangs just below the tip
+    rows: {'-6':[[14,17,'#']], '-5':[[13,18,'#']], '-4':[[12,17,'#'],[18,19,'T']], '-3':[[11,15,'#'],[18,19,'T']], '-2':[[10,15,'#']], '-1':[[9,15,'#']],
+      '0':[[6,15,'#']], '1':[[4,15,'#']], '2':[[3,15,'#']], '3':[[2,15,'#']], '4':[[1,16,'#']]},
+    pom: {top:-2, left:17, art:[".PPP.", "PJJJV", "PJJJV", "PJJVV", ".VVV."]}, sleep:[1,0]},
+  B: {   // tall floppy: taller, the tip folds over and hangs down the right side; the pompom at band height, a free row between
+    rows: {'-7':[[15,18,'#']], '-6':[[14,19,'#']], '-5':[[13,18,'#'],[19,20,'T']], '-4':[[12,17,'#'],[19,20,'T']], '-3':[[11,17,'#'],[19,20,'t']], '-2':[[10,16,'#'],[19,20,'t']],
+      '-1':[[9,15,'#'],[19,20,'t']], '0':[[6,15,'#']], '1':[[4,15,'#']], '2':[[3,15,'#']], '3':[[2,15,'#']], '4':[[1,16,'#']]},
+    pom: {top:0, left:18, art:[".PP.", "PJJV", "PJVV", ".VV."]}, sleep:[0,0]},
+  C: {   // short slouch: lower and wider, the tip slouches back to the right, a bigger pompom
+    rows: {'-4':[[12,16,'#'],[17,18,'T']], '-3':[[11,14,'#']], '-2':[[10,14,'#']], '-1':[[9,14,'#']],
+      '0':[[6,14,'#']], '1':[[4,14,'#']], '2':[[3,14,'#']], '3':[[2,15,'#']], '4':[[1,16,'#']]},
+    pom: {top:-3, left:16, art:[".PPPP.", "PJJJJV", "PJJJJV", "PJJJVV", "PJVVVV", ".VVVV."]}, sleep:[0,0]},
+};
+/* the red cells get the dark edge where the right or the cell below is not cap (the light falls from the top left); the white fur band is two rows of 18 */
+function santa(sh){
+  const rowOf = r => (sh.rows[r] || []);
+  const ranged = (r, c) => rowOf(r).some(([a, b]) => c >= a && c <= b);
+  const pomAt = (r, c) => { const v = r - sh.pom.top, w = c - sh.pom.left; return v >= 0 && v < sh.pom.art.length && w >= 0 && w < sh.pom.art[v].length && sh.pom.art[v][w] !== '.' };
+  const has = (r, c) => r >= 5 && r <= 6 ? c >= 0 && c <= 17 : ranged(r, c) || pomAt(r, c);
+  const tone = (r, c) => !has(r, c + 1) || !has(r + 1, c) ? '0' : '5';
+  const stat = [], tl = [];
+  for (let r = -8; r <= 4; r++) for (const [a, b, kind] of rowOf(r)) for (let c = a; c <= b; c++) {
+    const cell = [r, c, tone(r, c)];
+    if (kind !== 't') stat.push(cell);
+    if (kind !== '#') tl.push(cell);
+  }
+  const band = px([
+    "VJJJJJJJJJJJJJJJJV",
+    "VJJVJJJVJJJVJJVJJV",
+  ], 5);
+  /* a solid ball: white body, the shade only on its lower right (the side that faces the cream), nothing on the top row */
+  const pom = px(sh.pom.art, sh.pom.top).map(([r, c, k]) => [r, c + sh.pom.left, k]);
+  return [stat.concat(band), tl.concat(pom)];
+}
+const XMAS_SLEEP = XMAS_SHAPES[XMAS_VARIANT].sleep;
+const XMAS_BOTH = santa(XMAS_SHAPES[XMAS_VARIANT]), XMAS_N = XMAS_BOTH[0].length, XMAS = XMAS_BOTH[0].concat(XMAS_BOTH[1]);
+/* the tail and the pompom trail the body by a frame or two when he hops or stretches (the body rose: they hang 1 px lower; it fell: 1 px higher), and
+   sway 1 px, a few frames, now and then when he idles. [rows, cols] to add to the tail cells; the pet keeps the body height of its last ticks. */
+const TAIL_IDLE = [[0,0],[0,-1],[1,-1],[1,0],[0,0],[0,0],[0,0],[0,0]];
+function tailSwing(p, S){
+  const lift = -S.dy + (S.stretch === 1 ? 1 : 0) - (S.stretch === -1 ? 1 : 0), t = p.t, h = p.lifts || (p.lifts = {});
+  for (const k in h) if (k > t || k < t - 3) delete h[k];
+  h[t] = lift;
+  const d = (a, b) => a === undefined || b === undefined ? 0 : Math.sign(a - b);
+  const m = d(h[t], h[t - 1]) || d(h[t - 1], h[t - 2]);
+  if (m) return [m, 0];
+  const ph = t % 96; return ph < 8 ? TAIL_IDLE[ph] : [0, 0];
+}
+const LOOKS = {mens:{head:1, stache:1}, party:{head:1, stache:1}, flag:{head:1, hair:1}, xmas:{head:1, sprout:1}};
 
 /* ======================= compose one frame ======================= */
 const W=34, H=28, OX=8, OY=10;
@@ -188,7 +249,7 @@ const offOf=(S,r)=>S.stretch===1?(r<=11?-1:0):S.stretch===-1?(r<=4?1:0):0;
 /* where the body is this frame. With a hat or hair on, the head gear (top row -7, one more when he stretches; hair 3 px wider each side) never leaves the
    picture: a high hop is a little lower and a slide to the edge a little shorter than without it. */
 function origin(S){ const L=S.costume&&LOOKS[S.costume]; if(!(L&&L.head)) return {ox:OX+S.dx, oy:OY+S.dy+(S.sit?1:0)};
-  return {ox:OX+(L.hair?Math.min(5,Math.max(-4,S.dx)):S.dx), oy:OY+Math.max(S.dy,-(OY-7-(S.stretch===1?1:0)))+(S.sit?1:0)} }
+  return {ox:OX+(L.hair?Math.min(5,Math.max(-4,S.dx)):L.sprout?Math.min(4,S.dx):S.dx), oy:OY+Math.max(S.dy,-(OY-7-(S.stretch===1?1:0)))+(S.sit?1:0)} }
 /* a part is drawn as ONE piece: the stretch and squash of the head shift every cell of it by the offset of its top row, never row by row */
 function placePart(S, list){ const {ox,oy}=origin(S); let top=99; for(const c of list) if(c[0]<top) top=c[0]; const o=offOf(S,top); return list.map(([r,c,k])=>[oy+r+o, ox+c, k]) }
 /* the costume pieces of a frame, already placed: [{id, layer, cells:[[y,x,k]...]}] (compose draws them; the tests measure them).
@@ -198,6 +259,7 @@ function costumePartsRaw(S){
   const out=[], add=(id,layer,list)=>out.push({id,layer,cells:placePart(S,list)});
   if(S.costume==='mens'){ if(!S.cap) add('hat','hat',BOWLER) }
   else if(S.costume==='party'){ if(!S.cap) add('hat','hat',PARTY[S.party||((((S.t||0)/300)|0)%2?'ve':'plain')]) }
+  else if(S.costume==='xmas'){ const tr=S.tr|0, tc=S.tc|0; add('hat','hat',tr||tc?XMAS.map(([r,c,k],i)=>i<XMAS_N?[r,c,k]:[r+tr,c+tc,k]):XMAS) }   // the same Santa cap asleep (the end hangs lower), never the nightcap
   else if(S.costume==='flag'){ add('afro','back',AFRO_BACK); if(!S.cap){ add('fringe','hat',AFRO_FRONT); add('flag','hat',FLAG) } }   // under the sleeping cap only the hair behind the head shows: no fringe and no flag through the cap
   if(L.stache) add('stache','face',STACHE);
   return out;
@@ -206,7 +268,7 @@ function costumePartsRaw(S){
 const PARTS_CACHE = new Map();
 function costumeParts(S){
   if(!(S.costume&&LOOKS[S.costume])) return [];
-  const key=[S.costume,S.cap?1:0,S.party||((((S.t||0)/300)|0)%2),S.stretch,S.sit?1:0,S.dx,S.dy].join();
+  const key=[S.costume,S.cap?1:0,S.party||((((S.t||0)/300)|0)%2),S.stretch,S.sit?1:0,S.dx,S.dy,S.tr|0,S.tc|0].join();
   let v=PARTS_CACHE.get(key);
   if(!v){ if(PARTS_CACHE.size>400) PARTS_CACHE.clear(); v=costumePartsRaw(S); PARTS_CACHE.set(key,v) }
   return v;
@@ -230,8 +292,13 @@ function compose(S, P){
   ARM[S.armR].forEach(([r,c,k])=>at(r,c,k));
   mirror(ARM[S.armL]).forEach(([r,c,k])=>at(r,c,k));
   layer('hat');
-  if(S.cap) CAP.forEach(([r,c,k])=>at(r,c,k));
-  else { const up=L&&L.head?3:0; LEAF[S.leaf].forEach(([r,c,k])=>at(r-up,c,k)); if(S.flowers&&!up) FLOWERS.forEach(([r,c,k])=>at(r,c,k)) }
+  if(S.cap&&S.costume!=='xmas') CAP.forEach(([r,c,k])=>at(r,c,k));
+  else { const up=L&&L.head&&!L.sprout?3:0;
+    if(L&&L.sprout){   // where the sprout crosses the red cap, a one-pixel dark green edge on its outer side keeps it apart from the red
+      const sp=LEAF[S.leaf].concat([[0,8,'s']]), own=new Set(sp.map(([r,c])=>r+','+c)), red=new Set([P['5'],P['0']]);
+      sp.forEach(([r,c])=>[[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr,dc])=>{ const rr=r+dr, cc=c+dc, y=oy+rr+offOf(S,rr), x=ox+cc; if(!own.has(rr+','+cc)&&y>=0&&y<H&&x>=0&&x<W&&red.has(g[y][x])) g[y][x]=P.Y }));
+    }
+    LEAF[S.leaf].forEach(([r,c,k])=>at(r-up,c,k)); if(L&&L.sprout) at(0,8,'s'); if(S.flowers&&!(L&&L.head)) FLOWERS.forEach(([r,c,k])=>at(r,c,k)) }   // the Santa cap leaves the sprout free: it grows out of the cap, stem cell on the cap's top edge
   if(S.ice) ICE.forEach(([r,c,k])=>at(r,c,k));
   if(S.cheeks&&S.eyes!=='heart'&&!(L&&L.stache)) whole(CHEEKS[S.cheeks]);   // pink cheeks under pink heart eyes run together; a moustache has no blush beside it
   layer('face');
@@ -343,7 +410,7 @@ class Pet {
         Object.assign(S,{cap:true,eyes:'sleep',mouth:'small',stretch:br(14)});
         { const b=t%44; S.bubble=b<40?Math.min(3,b/10|0):-1; if(b>=40&&b<43) S.ex.push(['twink',9,13,false],['twink',11,15,false],['twink',8,11,false]) }
         S.ex.push(['moon',-9,-6,true]);
-        for(let i=0;i<3;i++){ const p=(t+i*13)%39; if(p<33) S.ex.push([i===1?'z':'Z',-3-(p/3|0),17+(p/7|0),false]) }
+        for(let i=0;i<3;i++){ const p=(t+i*13)%39; if(p<33) S.ex.push([i===1?'z':'Z',-3-(p/3|0),(S.costume==='xmas'?-3:17)+(p/7|0),false]) }   // with the Santa cap the Zs rise on the left (the end of the cap hangs on the right)
         break;
     }
     if(this.stale>0&&s!=='dormido'&&!this.held&&!this.act){   // stale doing items — he points at the notebook for 4 s every 15 s
@@ -369,6 +436,7 @@ class Pet {
     else if(this.act==='wake'){ const a=this.actT; S.cap=a<8; S.eyes=a<10?'sleep':'happy'; S.mouth=a<10?'yawn':'open'; S.stretch=a>=8&&a<18?1:0;
       S.armL=a>=8&&a<18?'up':'none'; S.armR=S.armL; S.bubble=-1; S.cheeks='C';
       if(a>=12) [[-6,-3],[-3,20],[-8,7]].forEach(([r,c],i)=>{ if((a+i)%4<2) S.ex.push(['spark',r,c,false]) }) }
+    if(S.costume==='xmas'){ const w=S.cap?XMAS_SLEEP:tailSwing(this,S); S.tr=w[0]; S.tc=w[1] }
     return S;
   }
 }

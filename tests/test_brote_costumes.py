@@ -29,6 +29,17 @@ class CostumesShippedTest(unittest.TestCase):
                 self.assertIn("costumeFor", t, rel)
                 self.assertIn("'11-19'", t, rel)
 
+    def test_december_santa_cap_is_in_all_four_copies(self):
+        """R-1413: the plugin client section, the tools copy, the plugin source and the bundle resource carry the same sprites, with the December look."""
+        client = (PLUGIN / "hooks/brote-client.js").read_text()
+        section = client[client.index("/* sprites:begin */"):client.index("/* sprites:end */") + len("/* sprites:end */")] + "\n"
+        copies = {"tools": FLOAT / "sprites.js", "src": PLUGIN / "float/src/sprites.js", "bundle": PLUGIN / "float/Brote.app/Contents/Resources/sprites.js"}
+        for name, p in copies.items():
+            t = p.read_text()
+            self.assertEqual(t, section, name)
+            self.assertIn("m === 12 ? 'xmas'", t, name)
+            self.assertIn("const XMAS_VARIANT = 'A';", t, name)
+
     def test_bundle_resources_match_sources(self):
         for n in ("sprites.js", "director.js", "personality.js"):
             self.assertEqual((PLUGIN / "float/src" / n).read_bytes(), (PLUGIN / "float/Brote.app/Contents/Resources" / n).read_bytes(), n)
