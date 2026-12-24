@@ -2,6 +2,12 @@
 
 To update, ask Claude in any chat to update Budgit: it runs `claude plugin marketplace update budgit-hub`, then `claude plugin update budgit@budgit-hub`, and reports the version. Your next chat uses it. In a terminal session, `/reload-plugins` is an optional extra. The Release notes page of the wiki has the same notes.
 
+## 0.13.9.50
+
+### Added
+
+- From 27 December to 6 January Brote wears a gold 2027 hat with confetti and a slow twinkle, in place of the Santa cap. From 7 January Brote is back to normal.
+
 ## 0.13.9.49
 
 ### Added

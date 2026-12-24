@@ -117,15 +117,21 @@ function mix(a,b,k){ const A=parseInt(a.slice(1),16),B=parseInt(b.slice(1),16),c
 /* digits and three free letters, so the new colours never meet a key of the parts above or of personality.js (a test checks it) */
 const COSPAL = {'1':'#3d2a20','2':'#80604b','3':'#484b6d','4':'#7c80a8','5':'#d9534f','6':'#7fcfc0','7':'#f4c430','8':'#3d63b8','9':'#2e2a3a',
   'O':'#24140c','i':'#3b2416','M':'#6a4529','0':'#a63a3a',
-  'J':'#ffffff','V':'#b3a5d8','Y':'#2f6b3a'};   // Y: the dark green edge of the sprout where it crosses the cap. J: the cap's white fur, V: its shade (the cream W is the colour of the background, so it would vanish)
+  'J':'#ffffff','V':'#b3a5d8','Y':'#2f6b3a',
+  'k':'#f7e7ce','x':'#c9962e','S':'#1c2541'};   // the 2027 hat: k champagne, x deep gold, S midnight (the only letters no palette, NEWPAL or art uses)   // Y: the dark green edge of the sprout where it crosses the cap. J: the cap's white fur, V: its shade (the cream W is the colour of the background, so it would vanish)
 for (const k in PALS) Object.assign(PALS[k], COSPAL);
 const p2 = n => (n < 10 ? '0' : '') + n;
 /* date -> look: 'mens' (19 Nov: moustache and a small hat), 'party' (29 Mar: moustache and a party hat), 'flag' (25 Nov: flag and dark curly hair) or null;
    anything that is not a real date gives null. The date is the user's local one (the caller passes the local year, month and day). */
+function hatOn(y, m, d){   // the 2027 party hat, 27 Dec 2026 to 6 Jan 2027, both days included; the caller passes the local date
+  if (![y, m, d].every(Number.isInteger)) return false;
+  return (y === 2026 && m === 12 && d >= 27 && d <= 31) || (y === 2027 && m === 1 && d >= 1 && d <= 6);
+}
 function costumeFor(y, m, d){
   if (![y, m, d].every(Number.isInteger) || y < 1900 || y > 2999 || m < 1 || m > 12 || d < 1 || d > 31) return null;
   const t = new Date(Date.UTC(y, m - 1, d));
   if (t.getUTCMonth() !== m - 1 || t.getUTCDate() !== d) return null;
+  if (hatOn(y, m, d)) return 'ny';   // wins over the December Santa cap on 27-31 Dec
   const k = p2(m) + '-' + p2(d);
   return k === '11-19' ? 'mens' : k === '03-29' ? 'party' : k === '11-25' ? 'flag' : m === 12 ? 'xmas' : null;   // 'xmas': a Santa cap on every day of December
 }
@@ -241,7 +247,20 @@ function tailSwing(p, S){
   if (m) return [m, 0];
   const ph = t % 96; return ph < 8 ? TAIL_IDLE[ph] : [0, 0];
 }
-const LOOKS = {mens:{head:1, stache:1}, party:{head:1, stache:1}, flag:{head:1, hair:1}, xmas:{head:1, sprout:1}};
+/* the 2027 hat, "B · Confeti": gold digits 2 0 2 7 (3x5, k the champagne highlight, x the deep-gold foot), a midnight band under them with a gold rim, a four-point star
+   between the 0 and the 2 and confetti round the head (cols -4..20, rows -7..2). Two phases, picked like the party hat by (t/300)%2: the star's centre turns white and
+   the red and teal confetti swap, a slow twinkle. The sprout stays visible: the look has the sprout flag. */
+const nyRun = (r, c, s) => [...s].map((k, i) => [r, c + i, k]).filter(x => x[2] !== '.');
+const nyDigit = (c, rows) => [].concat(...rows.map((s, i) => nyRun(-6 + i, c, s)));
+const NY_BASE = [].concat(
+  nyDigit(-2, ['k77', '..7', '..7', '777', '7..', '7..', 'xxx']), nyDigit(2, ['k77', '7.7', '7.7', '7.7', '7.7', '7.7', 'xxx']),
+  nyDigit(12, ['k77', '..7', '..7', '777', '7..', '7..', 'xxx']), nyDigit(16, ['k77', '..7', '..7', '.7.', '.7.', '.7.', '.x.']),
+  nyRun(1, -2, 'SkSSSSS'), nyRun(1, 12, 'SkSSSSS'), nyRun(2, -1, 'xxxxx'), nyRun(2, 13, 'xxxxx'),
+  [[-7, 8, '7'], [-6, 7, '7'], [-6, 9, '7'], [-5, 8, '7'], [0, -4, 'T'], [1, -3, 'T'], [-7, 13, 'T'], [1, 20, 'T'], [2, 19, 'T']]);
+const NY_CONF = [[-7, -4, '6'], [-6, -3, '6'], [-3, -4, '5'], [-7, 3, '5'], [-7, 19, '5'], [-6, 20, '5'], [-3, 20, '6']];
+const nyPhase = ph => NY_BASE.concat([[-6, 8, ph ? 'J' : 'k']], NY_CONF.map(([r, c, k]) => [r, c, ph ? (k === '5' ? '6' : '5') : k]));
+const NYHATS = [nyPhase(0), nyPhase(1)];
+const LOOKS = {mens:{head:1, stache:1}, party:{head:1, stache:1}, flag:{head:1, hair:1}, xmas:{head:1, sprout:1}, ny:{head:1, sprout:1}};
 
 /* ======================= compose one frame ======================= */
 const W=34, H=28, OX=8, OY=10;
@@ -249,7 +268,7 @@ const offOf=(S,r)=>S.stretch===1?(r<=11?-1:0):S.stretch===-1?(r<=4?1:0):0;
 /* where the body is this frame. With a hat or hair on, the head gear (top row -7, one more when he stretches; hair 3 px wider each side) never leaves the
    picture: a high hop is a little lower and a slide to the edge a little shorter than without it. */
 function origin(S){ const L=S.costume&&LOOKS[S.costume]; if(!(L&&L.head)) return {ox:OX+S.dx, oy:OY+S.dy+(S.sit?1:0)};
-  return {ox:OX+(L.hair?Math.min(5,Math.max(-4,S.dx)):L.sprout?Math.min(4,S.dx):S.dx), oy:OY+Math.max(S.dy,-(OY-7-(S.stretch===1?1:0)))+(S.sit?1:0)} }
+  return {ox:OX+(L.hair?Math.min(5,Math.max(-4,S.dx)):L.sprout?(S.costume==='ny'?Math.max(-4,Math.min(4,S.dx)):Math.min(4,S.dx)):S.dx), oy:OY+Math.max(S.dy,-(OY-7-(S.stretch===1?1:0)))+(S.sit?1:0)} }
 /* a part is drawn as ONE piece: the stretch and squash of the head shift every cell of it by the offset of its top row, never row by row */
 function placePart(S, list){ const {ox,oy}=origin(S); let top=99; for(const c of list) if(c[0]<top) top=c[0]; const o=offOf(S,top); return list.map(([r,c,k])=>[oy+r+o, ox+c, k]) }
 /* the costume pieces of a frame, already placed: [{id, layer, cells:[[y,x,k]...]}] (compose draws them; the tests measure them).
@@ -260,6 +279,7 @@ function costumePartsRaw(S){
   if(S.costume==='mens'){ if(!S.cap) add('hat','hat',BOWLER) }
   else if(S.costume==='party'){ if(!S.cap) add('hat','hat',PARTY[S.party||((((S.t||0)/300)|0)%2?'ve':'plain')]) }
   else if(S.costume==='xmas'){ const tr=S.tr|0, tc=S.tc|0; add('hat','hat',tr||tc?XMAS.map(([r,c,k],i)=>i<XMAS_N?[r,c,k]:[r+tr,c+tc,k]):XMAS) }   // the same Santa cap asleep (the end hangs lower), never the nightcap
+  else if(S.costume==='ny'){ if(!S.cap) add('hat','hat',NYHATS[(((S.t||0)/300)|0)%2]) }
   else if(S.costume==='flag'){ add('afro','back',AFRO_BACK); if(!S.cap){ add('fringe','hat',AFRO_FRONT); add('flag','hat',FLAG) } }   // under the sleeping cap only the hair behind the head shows: no fringe and no flag through the cap
   if(L.stache) add('stache','face',STACHE);
   return out;
